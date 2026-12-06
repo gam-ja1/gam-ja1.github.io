@@ -39,14 +39,14 @@ button {
     cursor: pointer;
 }
 
-/* 전체 레이아웃 */
 .container {
     width: min(1100px, 92%);
     margin: 0 auto;
 }
 
-/* 상단 */
+/* 상단 헤더 */
 header {
+    position: relative;
     padding: 55px 0 35px;
     text-align: center;
 }
@@ -79,6 +79,10 @@ header h1 {
     font-size: 12px;
 }
 
+#admin-open:hover {
+    background: var(--pale-blue);
+}
+
 /* 공통 섹션 */
 section {
     margin: 35px 0;
@@ -107,6 +111,7 @@ section {
 }
 
 #featured-video iframe {
+    display: block;
     width: 100%;
     height: 100%;
     border: 0;
@@ -124,6 +129,15 @@ section {
     border: 1px solid var(--line);
     border-radius: 14px;
     background: white;
+    transition: transform 0.2s ease;
+}
+
+.video-card:hover {
+    transform: translateY(-3px);
+}
+
+.video-card a {
+    display: block;
 }
 
 .video-card img {
@@ -186,6 +200,11 @@ section {
     padding: 11px 22px;
     background: var(--navy);
     color: white;
+    transition: background 0.2s;
+}
+
+#post-form button:hover {
+    background: #42647d;
 }
 
 #community-message {
@@ -200,11 +219,20 @@ section {
     gap: 15px;
 }
 
+/* 게시글 */
 .post-item {
     padding: 18px;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: #f8fbfd;
+}
+
+.post-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 }
 
 .post-item h3 {
@@ -213,10 +241,93 @@ section {
     font-size: 15px;
 }
 
+.post-heading small {
+    color: #8ba0ae;
+    font-size: 11px;
+}
+
 .post-item p {
     margin: 0;
-    line-height: 1.6;
+    line-height: 1.7;
     overflow-wrap: anywhere;
+}
+
+/* 댓글 */
+.comment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.comment-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 8px;
+    background: #edf5f9;
+    font-size: 13px;
+}
+
+.comment-item strong {
+    color: var(--navy);
+}
+
+.comment-item span {
+    overflow-wrap: anywhere;
+}
+
+.comment-form {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.comment-form input {
+    min-width: 0;
+    flex: 1;
+    padding: 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    outline: none;
+}
+
+.comment-form input:focus {
+    border-color: var(--blue);
+}
+
+.comment-form button {
+    border: 0;
+    border-radius: 8px;
+    padding: 9px 12px;
+    background: var(--navy);
+    color: white;
+}
+
+.comment-form button:hover {
+    background: #42647d;
+}
+
+/* 삭제 버튼 */
+.delete-button {
+    margin: 8px 5px 8px 0;
+    padding: 6px 12px;
+    border: 1px solid #d8a5a5;
+    border-radius: 8px;
+    background: #fff5f5;
+    color: #a34b4b;
+    font-size: 12px;
+}
+
+.delete-button:hover {
+    background: #ffe8e8;
+}
+
+.delete-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 /* 관리자 모달 */
@@ -247,6 +358,7 @@ section {
     padding: 25px;
     border-radius: 16px;
     background: white;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
 }
 
 .modal-content h2 {
@@ -261,9 +373,15 @@ section {
 }
 
 #admin-code {
+    width: 100%;
     border: 1px solid var(--line);
     border-radius: 8px;
     padding: 12px;
+    outline: none;
+}
+
+#admin-code:focus {
+    border-color: var(--blue);
 }
 
 #admin-code-form button {
@@ -272,6 +390,10 @@ section {
     padding: 12px;
     background: var(--navy);
     color: white;
+}
+
+#admin-code-form button:hover {
+    background: #42647d;
 }
 
 #admin-close {
@@ -320,5 +442,13 @@ footer {
 
     .section-title {
         font-size: 19px;
+    }
+
+    .comment-form {
+        flex-wrap: wrap;
+    }
+
+    .comment-form input {
+        flex-basis: 100%;
     }
 }

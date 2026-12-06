@@ -1,717 +1,409 @@
 
-import { createClient } from
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-/* =================================
-   1. Supabase 설정
-================================= */
+const SUPABASE_URL = "https://boagfbbxjyhmmhbmdnch.supabase.co";
+const SUPABASE_KEY = "sb_publishable_UZxXRmcxkQ9a4_mL1UITXg_jQk9ssVB";
 
-const SUPABASE_URL =
-  "https://boagfbbxjyhmmhbmdnch.supabase.co";
-
-const SUPABASE_KEY =
-  "sb_publishable_UZxXRmcxkQ9a4_mL1UITXg_jQk9ssVB";
-
-const supabase = createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
-
-/* =================================
-   2. 영상 목록
-================================= */
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const VIDEOS = [
-  { id: "yFTAYXDTjqI", title: "영상 1" },
-  { id: "CHp0Kaidr14", title: "영상 2" },
-  { id: "jUNz-uTF--E", title: "영상 3" },
-  { id: "90Jqld7le-k", title: "영상 4" }
+    { id: "yFTAYXDTjqI", title: "영상 1" },
+    { id: "CHp0Kaidr14", title: "영상 2" },
+    { id: "jUNz-uTF--E", title: "영상 3" },
+    { id: "90Jqld7le-k", title: "영상 4" }
 ];
-
-
-/* =================================
-   3. 상태값
-================================= */
 
 let currentUser = null;
 let adminCode = "";
 let isAdmin = false;
 
-const $ = selector => document.querySelector(selector);
+const $ = (selector) => document.querySelector(selector);
 
-
-/* =================================
-   4. 날짜 관련 함수
-================================= */
-
-function getKoreaDate() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).formatToParts(new Date());
-
-  const result = {};
-
-  parts.forEach(part => {
-    result[part.type] = part.value;
-  });
-
-  return `${result.year}-${result.month}-${result.day}`;
+function showMessage(message) {
+    const element = $("#community-message");
+    if (element) element.textContent = message;
 }
 
-function formatKoreaDate() {
-  const [year, month, day] = getKoreaDate().split("-");
-  return `${year}. ${month}. ${day}.`;
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
 }
 
-function formatDateTime(value) {
-  return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit"
-  }).format(new Date(value));
+/* 날짜 */
+function setupDate() {
+    const dateElement = $("#today-date");
+    if (!dateElement) return;
+
+    dateElement.textContent = new Intl.DateTimeFormat("ko-KR", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        weekday: "long",
+        timeZone: "Asia/Seoul"
+    }).format(new Date());
 }
 
-if ($("#today-date")) {
-  $("#today-date").textContent = formatKoreaDate();
-}
-
-
-/* =================================
-   5. 오늘의 추천영상
-================================= */
-
-function getDailyVideo() {
-  if (VIDEOS.length === 0) return null;
-
-  const [year, month, day] =
-    getKoreaDate().split("-").map(Number);
-
-  const dayNumber = Math.floor(
-    Date.UTC(year, month - 1, day) / 86400000
-  );
-
-  return VIDEOS[dayNumber % VIDEOS.length];
-}
-
-
-/* =================================
-   6. 유튜브 플레이어
-================================= */
-
-function createVideoPlayer(video) {
-  const iframe = document.createElement("iframe");
-
-  iframe.src =
-    `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}`;
-
-  iframe.title = video.title;
-
-  iframe.allow =
-    "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-
-  iframe.allowFullscreen = true;
-  iframe.referrerPolicy = "strict-origin-when-cross-origin";
-
-  iframe.style.width = "100%";
-  iframe.style.aspectRatio = "16 / 9";
-  iframe.style.border = "0";
-  iframe.style.borderRadius = "12px";
-
-  return iframe;
-}
-
-function createThumbnail(video) {
-  const button = document.createElement("button");
-
-  button.className = "video-thumbnail";
-  button.type = "button";
-  button.setAttribute("aria-label", `${video.title} 재생`);
-
-  const image = document.createElement("img");
-
-  image.src =
-    `https://i.ytimg.com/vi/${encodeURIComponent(video.id)}/hqdefault.jpg`;
-
-  image.alt = video.title;
-  image.loading = "lazy";
-
-  const play = document.createElement("span");
-
-  play.className = "play-icon";
-  play.textContent = "▶";
-
-  button.append(image, play);
-
-  button.addEventListener("click", () => {
-    button.replaceWith(createVideoPlayer(video));
-  });
-
-  return button;
-}
-
-
-/* =================================
-   7. 추천영상 표시
-================================= */
-
-function renderFeaturedVideo() {
-  const container = $("#featured-video");
-
-  if (!container) return;
-
-  container.replaceChildren();
-
-  const video = getDailyVideo();
-
-  if (!video) {
-    const message = document.createElement("p");
-    message.className = "empty-message";
-    message.textContent = "등록된 영상이 없어.";
-
-    container.append(message);
-    return;
-  }
-
-  const card = document.createElement("div");
-  card.className = "featured-card";
-
-  const thumbnail = createThumbnail(video);
-
-  const info = document.createElement("div");
-  info.className = "featured-info";
-
-  const label = document.createElement("span");
-  label.className = "eyebrow";
-  label.textContent = "TODAY'S PICK";
-
-  const title = document.createElement("h3");
-  title.textContent = video.title;
-
-  const description = document.createElement("p");
-  description.textContent = "오늘의 추천영상";
-
-  info.append(label, title, description);
-  card.append(thumbnail, info);
-
-  container.append(card);
-}
-
-
-/* =================================
-   8. 영상 보관함 표시
-================================= */
-
-function renderVideoArchive() {
-  const grid = $("#video-grid");
-
-  if (!grid) return;
-
-  grid.replaceChildren();
-
-  VIDEOS.forEach((video, index) => {
-    const card = document.createElement("article");
-    card.className = "video-card";
-
-    const thumbnail = createThumbnail(video);
-
-    const number = document.createElement("p");
-    number.textContent =
-      `VIDEO ${String(index + 1).padStart(3, "0")}`;
-
-    const title = document.createElement("h3");
-    title.textContent = video.title;
-
-    card.append(thumbnail, number, title);
-    grid.append(card);
-  });
-}
-
-renderFeaturedVideo();
-renderVideoArchive();
-
-
-/* =================================
-   9. 익명 로그인
-================================= */
-
-async function ensureLogin() {
-  const { data, error } =
-    await supabase.auth.getSession();
-
-  if (error) throw error;
-
-  if (data.session) {
-    currentUser = data.session.user;
-    return currentUser;
-  }
-
-  const { data: loginData, error: loginError } =
-    await supabase.auth.signInAnonymously();
-
-  if (loginError) throw loginError;
-
-  currentUser = loginData.user;
-
-  return currentUser;
-}
-
-
-/* =================================
-   10. 메시지 표시
-================================= */
-
-function showMessage(selector, message) {
-  const element = $(selector);
-
-  if (element) {
-    element.textContent = message;
-  }
-}
-
-
-/* =================================
-   11. 게시글 불러오기
-================================= */
-
-async function loadCommunity() {
-  const list = $("#post-list");
-
-  if (!list) return;
-
-  list.replaceChildren();
-
-  const { data: posts, error } = await supabase
-    .from("community_posts")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(50);
-
-  if (error) {
-    showMessage(
-      "#community-message",
-      "게시글을 불러오지 못했어."
-    );
-
-    console.error(error);
-    return;
-  }
-
-  if (!posts || posts.length === 0) {
-    const empty = document.createElement("p");
-
-    empty.className = "empty-message";
-    empty.textContent =
-      "아직 게시글이 없어. 첫 번째 이야기를 남겨봐!";
-
-    list.append(empty);
-    return;
-  }
-
-  const postIds = posts.map(post => post.id);
-
-  const { data: comments, error: commentError } =
-    await supabase
-      .from("community_comments")
-      .select("*")
-      .in("post_id", postIds)
-      .order("created_at", { ascending: true });
-
-  if (commentError) {
-    console.error(commentError);
-  }
-
-  const groupedComments = {};
-
-  (comments || []).forEach(comment => {
-    if (!groupedComments[comment.post_id]) {
-      groupedComments[comment.post_id] = [];
+/* 추천 영상 */
+function setupVideos() {
+    const grid = $("#video-grid");
+    const featured = $("#featured-video");
+
+    const today = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Seoul"
+    }).format(new Date());
+
+    const dayNumber = Number(today.replaceAll("-", ""));
+    const featuredIndex = dayNumber % VIDEOS.length;
+    const featuredVideo = VIDEOS[featuredIndex];
+
+    if (featured) {
+        featured.innerHTML = `
+            <iframe
+                src="https://www.youtube-nocookie.com/embed/${featuredVideo.id}"
+                title="${escapeHTML(featuredVideo.title)}"
+                allowfullscreen
+                loading="lazy">
+            </iframe>
+        `;
     }
 
-    groupedComments[comment.post_id].push(comment);
-  });
-
-  posts.forEach(post => {
-    list.append(
-      createPostElement(
-        post,
-        groupedComments[post.id] || []
-      )
-    );
-  });
+    if (grid) {
+        grid.innerHTML = VIDEOS.map((video) => `
+            <article class="video-card">
+                <a href="https://www.youtube.com/watch?v=${video.id}"
+                   target="_blank" rel="noopener noreferrer">
+                    <img
+                        src="https://i.ytimg.com/vi/${video.id}/hqdefault.jpg"
+                        alt="${escapeHTML(video.title)}"
+                        loading="lazy">
+                </a>
+                <div class="video-info">
+                    <h3>${escapeHTML(video.title)}</h3>
+                </div>
+            </article>
+        `).join("");
+    }
 }
 
+/* 익명 로그인 */
+async function setupAuth() {
+    const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
 
-/* =================================
-   12. 게시글 화면
-================================= */
+    if (sessionError) throw sessionError;
 
-function createPostElement(post, comments) {
-  const article = document.createElement("article");
-  article.className = "post-card";
-
-  const top = document.createElement("div");
-  top.className = "post-top";
-
-  const author = document.createElement("span");
-  author.className = "post-author";
-  author.textContent = post.nickname;
-
-  const date = document.createElement("span");
-  date.className = "post-date";
-  date.textContent = formatDateTime(post.created_at);
-
-  top.append(author, date);
-
-  if (isAdmin) {
-    const deleteButton = document.createElement("button");
-
-    deleteButton.className = "admin-delete";
-    deleteButton.textContent = "게시글 삭제";
-    deleteButton.dataset.deleteType = "post";
-    deleteButton.dataset.deleteId = post.id;
-
-    top.append(deleteButton);
-  }
-
-  const content = document.createElement("div");
-  content.className = "post-content";
-  content.textContent = post.content;
-
-  const commentList = document.createElement("div");
-  commentList.className = "comment-list";
-
-  comments.forEach(comment => {
-    const item = document.createElement("div");
-    item.className = "comment";
-
-    const name = document.createElement("strong");
-    name.textContent = comment.nickname;
-
-    const text = document.createElement("span");
-    text.textContent = comment.content;
-
-    item.append(name, text);
-
-    if (isAdmin) {
-      const deleteButton = document.createElement("button");
-
-      deleteButton.className = "admin-delete";
-      deleteButton.textContent = "삭제";
-      deleteButton.dataset.deleteType = "comment";
-      deleteButton.dataset.deleteId = comment.id;
-
-      item.append(" ", deleteButton);
+    if (sessionData.session) {
+        currentUser = sessionData.session.user;
+        return;
     }
 
-    commentList.append(item);
-  });
+    const { data, error } = await supabase.auth.signInAnonymously();
 
-  const commentForm = document.createElement("form");
-  commentForm.className = "comment-form";
-  commentForm.dataset.postId = post.id;
+    if (error) throw error;
 
-  const nicknameInput = document.createElement("input");
-  nicknameInput.placeholder = "닉네임";
-  nicknameInput.maxLength = 12;
-  nicknameInput.required = true;
-
-  const contentInput = document.createElement("input");
-  contentInput.placeholder = "댓글을 입력해 줘";
-  contentInput.maxLength = 500;
-  contentInput.required = true;
-
-  const submitButton = document.createElement("button");
-  submitButton.type = "submit";
-  submitButton.textContent = "댓글 등록";
-
-  commentForm.append(
-    nicknameInput,
-    contentInput,
-    submitButton
-  );
-
-  article.append(
-    top,
-    content,
-    commentList,
-    commentForm
-  );
-
-  return article;
+    currentUser = data.user;
 }
 
+/* 게시글과 댓글 불러오기 */
+async function loadPosts() {
+    const postList = $("#post-list");
+    if (!postList) return;
 
-/* =================================
-   13. 게시글 등록
-================================= */
+    postList.innerHTML = "<p>게시글을 불러오는 중...</p>";
 
-if ($("#post-form")) {
-  $("#post-form").addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const nickname = $("#nickname").value.trim();
-    const content = $("#post-content").value.trim();
-
-    if (!nickname || !content) return;
-
-    try {
-      await ensureLogin();
-
-      const { error } = await supabase
+    const { data: posts, error } = await supabase
         .from("community_posts")
-        .insert({
-          user_id: currentUser.id,
-          nickname,
-          content
-        });
+        .select("*")
+        .order("created_at", { ascending: false });
 
-      if (error) throw error;
-
-      $("#post-content").value = "";
-
-      showMessage(
-        "#community-message",
-        "게시글을 등록했어!"
-      );
-
-      await loadCommunity();
-
-    } catch (error) {
-      console.error(error);
-
-      showMessage(
-        "#community-message",
-        "게시글 등록에 실패했어."
-      );
+    if (error) {
+        postList.textContent = "게시글을 불러오지 못했습니다.";
+        console.error(error);
+        return;
     }
-  });
+
+    if (!posts || posts.length === 0) {
+        postList.innerHTML = "<p>아직 게시글이 없습니다.</p>";
+        return;
+    }
+
+    const { data: comments, error: commentError } = await supabase
+        .from("community_comments")
+        .select("*")
+        .order("created_at", { ascending: true });
+
+    if (commentError) {
+        console.error(commentError);
+    }
+
+    postList.innerHTML = posts.map((post) => {
+        const postComments = (comments || []).filter(
+            (comment) => comment.post_id === post.id
+        );
+
+        return `
+            <article class="post-item" data-post-id="${post.id}">
+                <div class="post-heading">
+                    <h3>${escapeHTML(post.nickname)}</h3>
+                    <small>${new Date(post.created_at).toLocaleString("ko-KR")}</small>
+                </div>
+
+                <p>${escapeHTML(post.content).replace(/\n/g, "<br>")}</p>
+
+                ${isAdmin ? `
+                    <button class="delete-button"
+                        data-delete-type="post"
+                        data-delete-id="${post.id}">
+                        게시글 삭제
+                    </button>
+                ` : ""}
+
+                <div class="comment-list">
+                    ${postComments.map((comment) => `
+                        <div class="comment-item">
+                            <strong>${escapeHTML(comment.nickname)}</strong>
+                            <span>${escapeHTML(comment.content)}</span>
+                            ${isAdmin ? `
+                                <button class="delete-button"
+                                    data-delete-type="comment"
+                                    data-delete-id="${comment.id}">
+                                    삭제
+                                </button>
+                            ` : ""}
+                        </div>
+                    `).join("")}
+                </div>
+
+                <form class="comment-form" data-post-id="${post.id}">
+                    <input name="nickname" maxlength="20"
+                        placeholder="닉네임" required>
+                    <input name="content" maxlength="300"
+                        placeholder="댓글을 입력하세요" required>
+                    <button type="submit">댓글 작성</button>
+                </form>
+            </article>
+        `;
+    }).join("");
 }
 
-
-/* =================================
-   14. 댓글 등록
-================================= */
-
-if ($("#post-list")) {
-  $("#post-list").addEventListener("submit", async event => {
-    const form = event.target.closest(".comment-form");
-
+/* 게시글 작성 */
+function setupPostForm() {
+    const form = $("#post-form");
     if (!form) return;
 
-    event.preventDefault();
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
 
-    const inputs = form.querySelectorAll("input");
+        if (!currentUser) {
+            showMessage("로그인 준비 중입니다.");
+            return;
+        }
 
-    const nickname = inputs[0].value.trim();
-    const content = inputs[1].value.trim();
-    const postId = Number(form.dataset.postId);
+        const nickname = $("#nickname")?.value.trim();
+        const content = $("#post-content")?.value.trim();
 
-    if (!nickname || !content || !postId) return;
+        if (!nickname || !content) {
+            showMessage("닉네임과 내용을 입력해 주세요.");
+            return;
+        }
 
-    try {
-      await ensureLogin();
+        const { error } = await supabase
+            .from("community_posts")
+            .insert({
+                user_id: currentUser.id,
+                nickname,
+                content
+            });
 
-      const { error } = await supabase
-        .from("community_comments")
-        .insert({
-          post_id: postId,
-          user_id: currentUser.id,
-          nickname,
-          content
-        });
+        if (error) {
+            console.error(error);
+            showMessage("게시글 작성에 실패했습니다.");
+            return;
+        }
 
-      if (error) throw error;
+        form.reset();
+        showMessage("게시글이 등록되었습니다.");
+        await loadPosts();
+    });
+}
 
-      showMessage(
-        "#community-message",
-        "댓글을 등록했어!"
-      );
+/* 댓글 작성 */
+function setupCommentForms() {
+    const postList = $("#post-list");
+    if (!postList) return;
 
-      await loadCommunity();
+    postList.addEventListener("submit", async (event) => {
+        const form = event.target.closest(".comment-form");
+        if (!form) return;
 
-    } catch (error) {
-      console.error(error);
+        event.preventDefault();
 
-      showMessage(
-        "#community-message",
-        "댓글 등록에 실패했어."
-      );
+        if (!currentUser) {
+            showMessage("로그인 준비 중입니다.");
+            return;
+        }
+
+        const formData = new FormData(form);
+        const nickname = String(formData.get("nickname") || "").trim();
+        const content = String(formData.get("content") || "").trim();
+        const postId = Number(form.dataset.postId);
+
+        if (!nickname || !content) return;
+
+        const { error } = await supabase
+            .from("community_comments")
+            .insert({
+                post_id: postId,
+                user_id: currentUser.id,
+                nickname,
+                content
+            });
+
+        if (error) {
+            console.error(error);
+            showMessage("댓글 작성에 실패했습니다.");
+            return;
+        }
+
+        await loadPosts();
+    });
+}
+
+/* 관리자 창 */
+function setupAdminModal() {
+    const modal = $("#admin-modal");
+    const openButton = $("#admin-open");
+    const closeButton = $("#admin-close");
+    const form = $("#admin-code-form");
+
+    if (!modal || !openButton || !closeButton || !form) {
+        console.error("관리자 HTML 요소를 찾을 수 없습니다.");
+        return;
     }
-  });
-}
 
+    openButton.addEventListener("click", () => {
+        modal.classList.add("active");
+    });
 
-/* =================================
-   15. 관리자 창
-================================= */
+    closeButton.addEventListener("click", () => {
+        modal.classList.remove("active");
+    });
 
-if ($("#admin-open")) {
-  $("#admin-open").addEventListener("click", () => {
-    $("#admin-modal").classList.remove("hidden");
-  });
-}
+    modal.addEventListener("click", (event) => {
+        if (event.target.classList.contains("modal-background")) {
+            modal.classList.remove("active");
+        }
+    });
 
-if ($("#admin-close")) {
-  $("#admin-close").addEventListener("click", () => {
-    $("#admin-modal").classList.add("hidden");
-  });
-}
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
 
+        const codeInput = $("#admin-code");
+        const message = $("#admin-message");
+        const code = codeInput?.value.trim();
 
-/* =================================
-   16. 관리자 인증
-================================= */
+        if (!code) {
+            if (message) message.textContent = "관리자 코드를 입력해 주세요.";
+            return;
+        }
 
-if ($("#admin-code-form")) {
-  $("#admin-code-form").addEventListener(
-    "submit",
-    async event => {
-      event.preventDefault();
+        if (message) message.textContent = "관리자 인증 중...";
 
-      const code = $("#admin-code").value;
-
-      if (!code) return;
-
-      showMessage(
-        "#admin-message",
-        "관리자 인증 중..."
-      );
-
-      try {
-        await ensureLogin();
-
-        const { data, error } =
-          await supabase.functions.invoke(
+        const { data, error } = await supabase.functions.invoke(
             "admin-moderation",
             {
-              body: {
-                action: "verify",
-                adminCode: code
-              }
+                body: {
+                    action: "verify",
+                    adminCode: code
+                }
             }
-          );
+        );
 
-        if (error) throw error;
-
-        if (!data?.ok) {
-          throw new Error("관리자 코드가 올바르지 않아.");
+        if (error || !data?.success) {
+            console.error(error || data);
+            if (message) {
+                message.textContent = "인증에 실패했습니다. 서버 함수 설정을 확인해 주세요.";
+            }
+            return;
         }
 
         adminCode = code;
         isAdmin = true;
 
-        $("#admin-modal").classList.add("hidden");
-        $("#admin-code").value = "";
+        if (message) message.textContent = "관리자 인증 완료!";
+        await loadPosts();
 
-        $("#admin-open").textContent = "관리자 ON";
-
-        showMessage(
-          "#community-message",
-          "관리자 인증이 완료됐어."
-        );
-
-        await loadCommunity();
-
-      } catch (error) {
-        console.error(error);
-
-        showMessage(
-          "#admin-message",
-          "인증에 실패했어. 관리자 코드를 확인해 줘."
-        );
-      }
-    }
-  );
+        setTimeout(() => {
+            modal.classList.remove("active");
+        }, 700);
+    });
 }
 
+/* 게시글 및 댓글 삭제 */
+function setupDeleteButtons() {
+    const postList = $("#post-list");
+    if (!postList) return;
 
-/* =================================
-   17. 관리자 삭제
-================================= */
+    postList.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-delete-type]");
+        if (!button) return;
 
-if ($("#post-list")) {
-  $("#post-list").addEventListener("click", async event => {
-    const button = event.target.closest("[data-delete-type]");
+        if (!isAdmin || !adminCode) {
+            alert("관리자 인증이 필요합니다.");
+            return;
+        }
 
-    if (!button || !isAdmin || !adminCode) return;
+        const type = button.dataset.deleteType;
+        const id = Number(button.dataset.deleteId);
 
-    const type = button.dataset.deleteType;
-    const id = Number(button.dataset.deleteId);
+        if (!confirm("정말 삭제할까요?")) return;
 
-    if (!id || !["post", "comment"].includes(type)) return;
+        button.disabled = true;
 
-    const confirmed = window.confirm(
-      type === "post"
-        ? "이 게시글을 삭제할까? 댓글도 함께 삭제돼."
-        : "이 댓글을 삭제할까?"
-    );
+        const { data, error } = await supabase.functions.invoke(
+            "admin-moderation",
+            {
+                body: {
+                    action: "delete",
+                    type,
+                    id,
+                    adminCode
+                }
+            }
+        );
 
-    if (!confirmed) return;
+        if (error || !data?.success) {
+            console.error(error || data);
+            alert("삭제에 실패했습니다. 관리자 서버 설정을 확인해 주세요.");
+            button.disabled = false;
+            return;
+        }
 
-    button.disabled = true;
+        await loadPosts();
+    });
+}
+
+/* 시작 */
+async function start() {
+    setupDate();
+    setupVideos();
+    setupAdminModal();
+    setupPostForm();
+    setupCommentForms();
+    setupDeleteButtons();
 
     try {
-      const { data, error } =
-        await supabase.functions.invoke(
-          "admin-moderation",
-          {
-            body: {
-              action: "delete",
-              type,
-              id,
-              adminCode
-            }
-          }
-        );
-
-      if (error) throw error;
-      if (!data?.ok) throw new Error("삭제 실패");
-
-      showMessage(
-        "#community-message",
-        "삭제했어!"
-      );
-
-      await loadCommunity();
-
+        await setupAuth();
+        await loadPosts();
     } catch (error) {
-      console.error(error);
-
-      button.disabled = false;
-
-      showMessage(
-        "#community-message",
-        "삭제에 실패했어. 서버 설정을 확인해 줘."
-      );
+        console.error("초기화 오류:", error);
+        showMessage("사이트 연결에 실패했습니다. 새로고침해 주세요.");
     }
-  });
 }
 
-
-/* =================================
-   18. 홈페이지 시작
-================================= */
-
-async function startWebsite() {
-  try {
-    await ensureLogin();
-    await loadCommunity();
-
-  } catch (error) {
-    console.error(error);
-
-    showMessage(
-      "#community-message",
-      "커뮤니티 연결에 실패했어. Supabase 설정을 확인해 줘."
-    );
-  }
-}
-
-startWebsite();
+start();
