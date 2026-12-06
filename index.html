@@ -1,107 +1,195 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <meta name="theme-color" content="#d9edf7">
+  <meta name="description" content="NewJeans의 영상과 이야기를 모으는 비공식 팬 아카이브입니다.">
+
   <title>우릴 봐, NewJeans.</title>
+
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-  <header class="hero">
-    <div class="hero-top">
-      <span id="today-date"></span>
-      <button class="admin-open" id="admin-open">관리자</button>
-    </div>
+  <!-- 헤더 -->
+  <header class="header">
+    <div class="header-inner">
 
-    <h1>우릴 봐,<br>NewJeans.</h1>
+      <div class="header-top">
+        <p id="today-date"></p>
+
+        <button id="admin-open" class="admin-open" type="button">
+          ADMIN
+        </button>
+      </div>
+
+      <h1>우릴 봐, NewJeans.</h1>
+
+    </div>
   </header>
 
+
   <main>
+
     <!-- 오늘의 추천영상 -->
     <section class="section featured-section">
+
       <div class="section-heading">
-        <span class="eyebrow">TODAY'S PICK</span>
+        <span class="section-number">01</span>
         <h2>오늘의 추천영상</h2>
       </div>
 
-      <div id="featured-video" class="featured-video">
-        <p class="empty-message">영상을 등록하면 이곳에 추천영상이 표시돼.</p>
+      <div id="featured-video">
+        <p class="loading-message">영상을 불러오는 중...</p>
       </div>
+
     </section>
+
 
     <!-- 영상 보관함 -->
-    <section class="section">
+    <section class="section archive-section">
+
       <div class="section-heading">
-        <span class="eyebrow">VIDEO ARCHIVE</span>
-        <h2>영상 보관함</h2>
+        <span class="section-number">02</span>
+        <h2>VIDEO ARCHIVE</h2>
       </div>
 
-      <div id="video-grid" class="video-grid"></div>
+      <div id="video-grid" class="video-grid">
+        <p class="loading-message">영상을 불러오는 중...</p>
+      </div>
+
     </section>
 
+
     <!-- 커뮤니티 -->
-    <section class="section community-section" id="community">
+    <section class="section community-section">
+
       <div class="section-heading">
-        <span class="eyebrow">COMMUNITY</span>
-        <h2>우리들의 이야기</h2>
-        <p>뉴진스에 관한 이야기를 자유롭게 나눠봐.</p>
+        <span class="section-number">03</span>
+        <h2>COMMUNITY</h2>
       </div>
 
+      <p class="section-description">
+        NewJeans에 관한 이야기를 자유롭게 남겨봐.
+      </p>
+
+
+      <!-- 게시글 작성 -->
       <form id="post-form" class="post-form">
-        <input
-          id="nickname"
-          type="text"
-          maxlength="12"
-          placeholder="닉네임"
-          required
-        >
+
+        <div class="form-row">
+
+          <input
+            type="text"
+            id="nickname"
+            placeholder="닉네임"
+            maxlength="12"
+            required
+          >
+
+        </div>
 
         <textarea
           id="post-content"
-          maxlength="1000"
-          placeholder="무슨 이야기를 나눠볼까?"
+          placeholder="여기에 이야기를 남겨줘."
+          maxlength="2000"
           required
         ></textarea>
 
-        <button type="submit" class="primary-button">게시글 등록</button>
+        <div class="form-bottom">
+
+          <span>자유롭게 이야기를 나눠봐.</span>
+
+          <button type="submit" class="submit-button">
+            게시글 등록
+          </button>
+
+        </div>
+
       </form>
 
-      <div id="community-message" class="message"></div>
+
+      <p id="community-message" class="community-message"></p>
+
+
+      <!-- 게시글 목록 -->
       <div id="post-list" class="post-list">
-        <p class="empty-message">게시글을 불러오는 중...</p>
+
+        <p class="loading-message">
+          게시글을 불러오는 중...
+        </p>
+
       </div>
+
     </section>
+
   </main>
 
-  <footer>
-    <p>우릴 봐, NewJeans.</p>
-    <p class="footer-small">비공식 팬 제작 사이트 · 공식 소속사와 무관합니다.</p>
-  </footer>
 
-  <!-- 관리자 코드 입력 -->
-  <div class="modal hidden" id="admin-modal">
-    <div class="modal-box">
-      <button class="modal-close" id="admin-close" aria-label="닫기">×</button>
-      <h2>관리자 인증</h2>
-      <p>관리자 코드를 입력해 주세요.</p>
+  <!-- 관리자 모달 -->
+  <div id="admin-modal" class="modal hidden">
+
+    <div class="modal-background"></div>
+
+    <div class="modal-content">
+
+      <div class="modal-header">
+
+        <h2>ADMIN ACCESS</h2>
+
+        <button
+          id="admin-close"
+          class="modal-close"
+          type="button"
+          aria-label="닫기"
+        >
+          ×
+        </button>
+
+      </div>
+
+      <p>관리자 코드를 입력해 줘.</p>
 
       <form id="admin-code-form">
+
         <input
-          id="admin-code"
           type="password"
+          id="admin-code"
           placeholder="관리자 코드"
-          autocomplete="off"
           required
         >
-        <button type="submit" class="primary-button">확인</button>
+
+        <button type="submit" class="submit-button">
+          확인
+        </button>
+
       </form>
 
-      <p id="admin-message" class="message"></p>
+      <p id="admin-message" class="admin-message"></p>
+
     </div>
+
   </div>
 
+
+  <!-- 푸터 -->
+  <footer class="footer">
+
+    <p>우릴 봐, NewJeans.</p>
+
+    <span>
+      This is an unofficial fan-made archive.
+      Not affiliated with NewJeans or their label.
+    </span>
+
+  </footer>
+
+
   <script type="module" src="script.js"></script>
+
 </body>
 </html>
