@@ -60,3 +60,36 @@ footer {
   padding: 30px;
   color: #777;
 }
+/* 메뉴 마우스 효과 */
+nav a {
+  transition: color 0.2s, transform 0.2s;
+}
+
+nav a:hover {
+  color: #8ecaff;
+  transform: translateY(-2px);
+}
+
+/* 콘텐츠 카드 효과 */
+.content,
+.welcome {
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.content:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.09);
+}
+
+/* 모바일 화면 대응 */
+@media (max-width: 600px) {
+  nav {
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+
+  main {
+    margin: 20px auto;
+  }
+}
