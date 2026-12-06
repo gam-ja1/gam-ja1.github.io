@@ -4,54 +4,122 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MCMCMC</title>
+  <meta name="theme-color" content="#17283b">
+  <title>MCMCMC | Minecraft Server</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <header id="home">
-    <h1>MCMCMC</h1>
-    <p>마인크래프트 커뮤니티</p>
+  <header>
+    <a href="#home" class="logo">MCMCMC<span>.</span></a>
+
+    <nav>
+      <a href="#home">홈</a>
+      <a href="#notice">공지사항</a>
+      <a href="#community">커뮤니티</a>
+      <a href="#resources">자료실</a>
+      <a href="#server">서버 안내</a>
+    </nav>
   </header>
 
-  <nav>
-    <a href="#home">홈</a>
-    <a href="#notice">공지사항</a>
-    <a href="#community">커뮤니티</a>
-    <a href="#resources">자료실</a>
-    <a href="#server">서버 접속</a>
-  </nav>
+  <main id="home">
 
-  <main>
-    <section class="welcome">
-      <h2>WELCOME TO MCMCMC</h2>
-      <p>마인크래프트를 즐기는 사람들의 공간</p>
+    <section class="hero">
+      <div class="hero-content">
+        <span class="eyebrow">MINECRAFT MULTIPLAYER SERVER</span>
+
+        <h1>WELCOME TO<br><span>MCMCMC</span></h1>
+
+        <p>
+          새로운 세계, 새로운 모험.<br>
+          지금 MCMCMC에서 함께 플레이하세요.
+        </p>
+
+        <a href="#server" class="main-button">
+          서버 알아보기 →
+        </a>
+      </div>
+
+      <div class="hero-decoration">M</div>
     </section>
 
-    <section class="content" id="notice">
-      <h2>최신 소식</h2>
-      <p>아직 등록된 소식이 없습니다.</p>
+    <section class="section" id="notice">
+      <div class="section-heading">
+        <span>NEWS</span>
+        <h2>최신 소식</h2>
+        <p>MCMCMC의 새로운 소식을 확인하세요.</p>
+      </div>
+
+      <div class="card">
+        <span class="tag">NOTICE</span>
+        <h3>MCMCMC 공식 홈페이지 오픈!</h3>
+        <p>공식 홈페이지가 오픈되었습니다. 앞으로 다양한 소식을 확인해 보세요.</p>
+      </div>
     </section>
 
-    <section class="content" id="community">
-      <h2>커뮤니티</h2>
-      <p>다른 플레이어들과 함께하세요.</p>
+    <section class="section" id="community">
+      <div class="section-heading">
+        <span>COMMUNITY</span>
+        <h2>커뮤니티</h2>
+        <p>플레이어들과 함께 이야기를 나눠보세요.</p>
+      </div>
+
+      <div class="card">
+        <h3>함께 만들어가는 세계</h3>
+        <p>다른 플레이어들과 소통하고 다양한 이야기를 나눠보세요.</p>
+      </div>
     </section>
 
-    <section class="content" id="resources">
-      <h2>자료실</h2>
-      <p>마인크래프트 관련 자료를 확인하세요.</p>
+    <section class="section" id="resources">
+      <div class="section-heading">
+        <span>RESOURCES</span>
+        <h2>자료실</h2>
+        <p>서버 이용에 필요한 자료를 확인하세요.</p>
+      </div>
+
+      <div class="card">
+        <h3>서버 관련 자료</h3>
+        <p>서버 관련 자료와 각종 안내를 이곳에서 확인할 수 있습니다.</p>
+      </div>
     </section>
-    <section class="content" id="server">
-  <h2>서버 접속 정보</h2>
-  <p>서버 버전: 26.3</p>
-<p>지원 에디션: Java Edition / Bedrock Edition</p>
-  <p>서버 주소: 준비 중</p>
-</section>
+
+    <section class="section" id="server">
+      <div class="section-heading">
+        <span>JOIN US</span>
+        <h2>서버 안내</h2>
+        <p>MCMCMC에서 다양한 플랫폼의 플레이어들과 만나보세요.</p>
+      </div>
+
+      <div class="server-grid">
+
+        <div class="server-card">
+          <div class="server-icon">J</div>
+          <h3>JAVA EDITION</h3>
+          <p>PC 플레이어를 위한 Java Edition</p>
+          <span class="edition-label">JAVA EDITION SUPPORTED</span>
+        </div>
+
+        <div class="server-card">
+          <div class="server-icon">B</div>
+          <h3>BEDROCK EDITION</h3>
+          <p>모바일 및 콘솔 플레이어 지원</p>
+          <span class="edition-label">BEDROCK EDITION SUPPORTED</span>
+        </div>
+
+      </div>
+
+      <div class="server-status">
+        <span class="status-dot"></span>
+        서버 접속 정보는 별도 안내 예정입니다.
+      </div>
+    </section>
+
   </main>
 
   <footer>
-    © MCMCMC
+    <div class="footer-logo">MCMCMC.</div>
+    <p>© 2026 MCMCMC. All rights reserved.</p>
+    <p>Minecraft Multiplayer Server</p>
   </footer>
 
   <script src="script.js"></script>
