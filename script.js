@@ -10,7 +10,12 @@ const VIDEOS = [
     { id: "yFTAYXDTjqI", title: "영상 1" },
     { id: "CHp0Kaidr14", title: "영상 2" },
     { id: "jUNz-uTF--E", title: "영상 3" },
-    { id: "90Jqld7le-k", title: "영상 4" }
+    { id: "90Jqld7le-k", title: "영상 4" },
+    { id: "SEXfnNzARF4", title: "영상 5" },
+    { id: "YxjRLPGC7wU", title: "영상 6" },
+    { id: "vEbPFhNSgzk", title: "영상 7" },
+    { id: "zGCAGWdXHPM", title: "영상 8" },
+    { id: "7b2Nbr34BW4", title: "영상 9" }
 ];
 
 let currentUser = null;
