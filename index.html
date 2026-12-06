@@ -1,145 +1,107 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MCMCMC - Minecraft Community</title>
+  <meta name="theme-color" content="#d9edf7">
+  <title>우릴 봐, NewJeans.</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <header>
-    <h1>MCMCMC</h1>
-    <p>MINECRAFT COMMUNITY</p>
+  <header class="hero">
+    <div class="hero-top">
+      <span id="today-date"></span>
+      <button class="admin-open" id="admin-open">관리자</button>
+    </div>
+
+    <h1>우릴 봐,<br>NewJeans.</h1>
   </header>
 
-  <nav>
-    <a href="#home">홈</a>
-    <a href="#notice">공지사항</a>
-    <a href="#community">커뮤니티</a>
-    <a href="#resources">자료실</a>
-    <a href="#server">서버 안내</a>
-  </nav>
-
   <main>
+    <!-- 오늘의 추천영상 -->
+    <section class="section featured-section">
+      <div class="section-heading">
+        <span class="eyebrow">TODAY'S PICK</span>
+        <h2>오늘의 추천영상</h2>
+      </div>
 
-    <section class="welcome" id="home">
-      <span class="welcome-label">WELCOME TO</span>
-      <h2>MCMCMC</h2>
-      <p>마인크래프트를 즐기는 사람들의 공간</p>
-    </section>
-
-    <section class="content" id="notice">
-      <h2>NEWS</h2>
-      <p class="section-description">MCMCMC의 새로운 소식을 확인하세요.</p>
-      <div class="notice-box">
-        아직 등록된 소식이 없습니다.
+      <div id="featured-video" class="featured-video">
+        <p class="empty-message">영상을 등록하면 이곳에 추천영상이 표시돼.</p>
       </div>
     </section>
 
-    <section class="content" id="community">
-      <h2>COMMUNITY</h2>
-      <p class="section-description">
-        MCMCMC 플레이어들과 자유롭게 소통하세요.
-      </p>
+    <!-- 영상 보관함 -->
+    <section class="section">
+      <div class="section-heading">
+        <span class="eyebrow">VIDEO ARCHIVE</span>
+        <h2>영상 보관함</h2>
+      </div>
+
+      <div id="video-grid" class="video-grid"></div>
+    </section>
+
+    <!-- 커뮤니티 -->
+    <section class="section community-section" id="community">
+      <div class="section-heading">
+        <span class="eyebrow">COMMUNITY</span>
+        <h2>우리들의 이야기</h2>
+        <p>뉴진스에 관한 이야기를 자유롭게 나눠봐.</p>
+      </div>
 
       <form id="post-form" class="post-form">
-
         <input
-          type="text"
           id="nickname"
-          placeholder="닉네임 (최대 20자)"
-          maxlength="20"
-          required
-        >
-
-        <input
           type="text"
-          id="post-title"
-          placeholder="게시글 제목 (최대 100자)"
-          maxlength="100"
+          maxlength="12"
+          placeholder="닉네임"
           required
         >
 
         <textarea
           id="post-content"
-          placeholder="내용을 입력하세요."
-          maxlength="5000"
+          maxlength="1000"
+          placeholder="무슨 이야기를 나눠볼까?"
           required
         ></textarea>
 
-        <button type="submit" id="post-submit">
-          글 작성하기
-        </button>
-
-        <p id="post-message" aria-live="polite"></p>
+        <button type="submit" class="primary-button">게시글 등록</button>
       </form>
 
-      <div class="post-list">
-        <div class="post-list-header">
-          <h3>최신 게시글</h3>
-          <button type="button" id="refresh-posts" class="refresh-button">
-            새로고침
-          </button>
-        </div>
-
-        <div id="posts">
-          게시글을 불러오는 중...
-        </div>
+      <div id="community-message" class="message"></div>
+      <div id="post-list" class="post-list">
+        <p class="empty-message">게시글을 불러오는 중...</p>
       </div>
     </section>
-
-    <section class="content" id="resources">
-      <h2>RESOURCES</h2>
-      <p class="section-description">
-        마인크래프트 관련 자료를 확인하세요.
-      </p>
-
-      <div class="resource-card">
-        <h3>자료실</h3>
-        <p>자료와 리소스팩 등을 준비하고 있습니다.</p>
-      </div>
-    </section>
-
-    <section class="content" id="server">
-      <h2>SERVER GUIDE</h2>
-      <p class="section-description">
-        MCMCMC 서버 이용 안내
-      </p>
-
-      <div class="server-grid">
-
-        <div class="server-card">
-          <span class="server-label">JAVA EDITION</span>
-          <h3>JAVA EDITION</h3>
-          <p>PC 플레이어</p>
-          <span class="supported">JAVA EDITION SUPPORTED</span>
-        </div>
-
-        <div class="server-card">
-          <span class="server-label">BEDROCK EDITION</span>
-          <h3>BEDROCK EDITION</h3>
-          <p>모바일 및 콘솔 플레이어</p>
-          <span class="supported">BEDROCK EDITION SUPPORTED</span>
-        </div>
-
-      </div>
-
-      <p class="server-notice">
-        서버 접속 정보는 별도 안내 예정입니다.
-      </p>
-    </section>
-
   </main>
 
   <footer>
-    <h3>MCMCMC</h3>
-    <p>© 2026 MCMCMC. All rights reserved.</p>
+    <p>우릴 봐, NewJeans.</p>
+    <p class="footer-small">비공식 팬 제작 사이트 · 공식 소속사와 무관합니다.</p>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js"></script>
+  <!-- 관리자 코드 입력 -->
+  <div class="modal hidden" id="admin-modal">
+    <div class="modal-box">
+      <button class="modal-close" id="admin-close" aria-label="닫기">×</button>
+      <h2>관리자 인증</h2>
+      <p>관리자 코드를 입력해 주세요.</p>
 
+      <form id="admin-code-form">
+        <input
+          id="admin-code"
+          type="password"
+          placeholder="관리자 코드"
+          autocomplete="off"
+          required
+        >
+        <button type="submit" class="primary-button">확인</button>
+      </form>
+
+      <p id="admin-message" class="message"></p>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
 </body>
 </html>
