@@ -636,3 +636,41 @@ footer {
         padding-right: 8px;
     }
 }
+/* 관리자 로그인창 배경 */
+#admin-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(25, 42, 55, 0.72);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+/* 관리자 로그인창 카드 */
+#admin-modal > div:not(.modal-background) {
+    background: #ffffff;
+    color: #29465b;
+    border-radius: 18px;
+    padding: 30px;
+    width: 100%;
+    max-width: 380px;
+    margin: auto;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+}
+
+/* 로그인 입력창 */
+#admin-modal input {
+    background: #f1f7fa;
+    color: #29465b;
+    border: 1px solid #dce6ec;
+    border-radius: 9px;
+    padding: 12px;
+}
+
+/* 로그인 버튼 */
+#admin-modal button {
+    border-radius: 9px;
+}
