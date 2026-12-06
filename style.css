@@ -607,3 +607,32 @@ footer {
         padding-right: 14px;
     }
 }
+/* 전체 콘텐츠 좌우 여백 보정 */
+body {
+    padding: 0 24px !important;
+}
+
+header,
+main,
+footer {
+    width: 100% !important;
+    max-width: 1050px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+
+    header,
+    main,
+    footer {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+}
