@@ -6,21 +6,23 @@ const SUPABASE_KEY = "sb_publishable_UZxXRmcxkQ9a4_mL1UITXg_jQk9ssVB";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const VIDEOS = [
-    { id: "yFTAYXDTjqI", title: "영상 1" },
-    { id: "CHp0Kaidr14", title: "영상 2" },
-    { id: "jUNz-uTF--E", title: "영상 3" },
-    { id: "90Jqld7le-k", title: "영상 4" },
-    { id: "SEXfnNzARF4", title: "영상 5" },
-    { id: "YxjRLPGC7wU", title: "영상 6" },
-    { id: "vEbPFhNSgzk", title: "영상 7" },
-    { id: "zGCAGWdXHPM", title: "영상 8" },
-    { id: "7b2Nbr34BW4", title: "영상 9" }
+// 기존에 등록해 둔 영상 9개
+const DEFAULT_VIDEOS = [
+    { youtube_id: "yFTAYXDTjqI", title: "영상 1" },
+    { youtube_id: "CHp0Kaidr14", title: "영상 2" },
+    { youtube_id: "jUNz-uTF--E", title: "영상 3" },
+    { youtube_id: "90Jqld7le-k", title: "영상 4" },
+    { youtube_id: "SEXfnNzARF4", title: "영상 5" },
+    { youtube_id: "YxjRLPGC7wU", title: "영상 6" },
+    { youtube_id: "vEbPFhNSgzk", title: "영상 7" },
+    { youtube_id: "zGCAGWdXHPM", title: "영상 8" },
+    { youtube_id: "7b2Nbr34BW4", title: "영상 9" }
 ];
 
 let currentUser = null;
 let adminCode = "";
 let isAdmin = false;
+let videos = [];
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -53,23 +55,69 @@ function setupDate() {
     }).format(new Date());
 }
 
-/* 추천 영상 */
-function setupVideos() {
+/* 영상 불러오기 */
+async function loadVideos() {
+    const { data, error } = await supabase
+        .from("site_videos")
+        .select("id, youtube_id, title, created_at")
+        .order("created_at", { ascending: true });
+
+    if (error) {
+        console.error("영상 불러오기 오류:", error);
+        videos = DEFAULT_VIDEOS.map(video => ({
+            ...video,
+            isDefault: true
+        }));
+    } else {
+        const savedVideos = data || [];
+
+        // 기존 9개 영상과 새로 등록한 영상을 함께 표시
+        const savedIds = new Set(
+            savedVideos.map(video => video.youtube_id)
+        );
+
+        const oldVideos = DEFAULT_VIDEOS
+            .filter(video => !savedIds.has(video.youtube_id))
+            .map(video => ({
+                ...video,
+                isDefault: true
+            }));
+
+        videos = [
+            ...oldVideos,
+            ...savedVideos.map(video => ({
+                ...video,
+                isDefault: false
+            }))
+        ];
+    }
+
+    renderVideos();
+    renderAdminVideos();
+}
+
+/* 추천 영상 및 영상 목록 */
+function renderVideos() {
     const grid = $("#video-grid");
     const featured = $("#featured-video");
+
+    if (!videos.length) {
+        if (grid) grid.innerHTML = "<p>등록된 영상이 없습니다.</p>";
+        if (featured) featured.innerHTML = "";
+        return;
+    }
 
     const today = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Seoul"
     }).format(new Date());
 
     const dayNumber = Number(today.replaceAll("-", ""));
-    const featuredIndex = dayNumber % VIDEOS.length;
-    const featuredVideo = VIDEOS[featuredIndex];
+    const featuredVideo = videos[dayNumber % videos.length];
 
     if (featured) {
         featured.innerHTML = `
             <iframe
-                src="https://www.youtube-nocookie.com/embed/${featuredVideo.id}"
+                src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(featuredVideo.youtube_id)}"
                 title="${escapeHTML(featuredVideo.title)}"
                 allowfullscreen
                 loading="lazy">
@@ -78,12 +126,13 @@ function setupVideos() {
     }
 
     if (grid) {
-        grid.innerHTML = VIDEOS.map((video) => `
+        grid.innerHTML = videos.map(video => `
             <article class="video-card">
-                <a href="https://www.youtube.com/watch?v=${video.id}"
-                   target="_blank" rel="noopener noreferrer">
+                <a href="https://www.youtube.com/watch?v=${encodeURIComponent(video.youtube_id)}"
+                   target="_blank"
+                   rel="noopener noreferrer">
                     <img
-                        src="https://i.ytimg.com/vi/${video.id}/hqdefault.jpg"
+                        src="https://i.ytimg.com/vi/${encodeURIComponent(video.youtube_id)}/hqdefault.jpg"
                         alt="${escapeHTML(video.title)}"
                         loading="lazy">
                 </a>
@@ -142,13 +191,11 @@ async function loadPosts() {
         .select("*")
         .order("created_at", { ascending: true });
 
-    if (commentError) {
-        console.error(commentError);
-    }
+    if (commentError) console.error(commentError);
 
-    postList.innerHTML = posts.map((post) => {
+    postList.innerHTML = posts.map(post => {
         const postComments = (comments || []).filter(
-            (comment) => comment.post_id === post.id
+            comment => comment.post_id === post.id
         );
 
         return `
@@ -169,7 +216,7 @@ async function loadPosts() {
                 ` : ""}
 
                 <div class="comment-list">
-                    ${postComments.map((comment) => `
+                    ${postComments.map(comment => `
                         <div class="comment-item">
                             <strong>${escapeHTML(comment.nickname)}</strong>
                             <span>${escapeHTML(comment.content)}</span>
@@ -201,7 +248,7 @@ function setupPostForm() {
     const form = $("#post-form");
     if (!form) return;
 
-    form.addEventListener("submit", async (event) => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
 
         if (!currentUser) {
@@ -242,7 +289,7 @@ function setupCommentForms() {
     const postList = $("#post-list");
     if (!postList) return;
 
-    postList.addEventListener("submit", async (event) => {
+    postList.addEventListener("submit", async event => {
         const form = event.target.closest(".comment-form");
         if (!form) return;
 
@@ -279,6 +326,194 @@ function setupCommentForms() {
     });
 }
 
+/* 관리자 영상 관리 화면 */
+function setupVideoManager() {
+    const adminButton = $("#admin-open");
+    if (!adminButton) return;
+
+    const panel = document.createElement("section");
+
+    panel.id = "video-admin-panel";
+    panel.hidden = true;
+
+    panel.innerHTML = `
+        <div style="
+            margin:24px 0;
+            padding:22px;
+            background:#fff;
+            border:1px solid #dce7ef;
+            border-radius:16px;
+            color:#29465b;
+        ">
+            <h2 style="margin-top:0;">영상 관리</h2>
+            <p>유튜브 영상 주소를 입력하면 영상이 등록됩니다.</p>
+
+            <form id="video-add-form"
+                style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input
+                    id="video-url"
+                    type="url"
+                    placeholder="유튜브 영상 주소"
+                    required
+                    style="
+                        flex:1;
+                        min-width:200px;
+                        padding:12px;
+                        border:1px solid #ccd9e3;
+                        border-radius:8px;
+                    ">
+                <button type="submit"
+                    style="
+                        padding:12px 18px;
+                        border:0;
+                        border-radius:8px;
+                        background:#294f70;
+                        color:white;
+                        cursor:pointer;
+                    ">
+                    영상 등록
+                </button>
+            </form>
+
+            <p id="video-admin-message" aria-live="polite"></p>
+
+            <h3>등록된 영상</h3>
+            <div id="admin-video-list"></div>
+        </div>
+    `;
+
+    adminButton.insertAdjacentElement("afterend", panel);
+
+    const form = $("#video-add-form");
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        if (!isAdmin || !adminCode) {
+            alert("관리자 인증이 필요합니다.");
+            return;
+        }
+
+        const urlInput = $("#video-url");
+        const message = $("#video-admin-message");
+        const submitButton = form.querySelector("button");
+
+        const url = urlInput.value.trim();
+
+        if (!url) return;
+
+        submitButton.disabled = true;
+        message.textContent = "영상을 등록하는 중입니다...";
+
+        const { data, error } = await supabase.functions.invoke(
+            "admin-moderation",
+            {
+                body: {
+                    action: "add_video",
+                    url,
+                    adminCode
+                }
+            }
+        );
+
+        submitButton.disabled = false;
+
+        if (error || !data?.success) {
+            console.error(error || data);
+            message.textContent =
+                data?.error || "영상 등록에 실패했습니다.";
+            return;
+        }
+
+        form.reset();
+        message.textContent = "영상이 등록되었습니다!";
+
+        await loadVideos();
+    });
+
+    panel.addEventListener("click", async event => {
+        const button = event.target.closest("[data-video-delete-id]");
+        if (!button) return;
+
+        if (!isAdmin || !adminCode) {
+            alert("관리자 인증이 필요합니다.");
+            return;
+        }
+
+        const id = Number(button.dataset.videoDeleteId);
+
+        if (!confirm("이 영상을 삭제할까요?")) return;
+
+        button.disabled = true;
+
+        const { data, error } = await supabase.functions.invoke(
+            "admin-moderation",
+            {
+                body: {
+                    action: "delete_video",
+                    id,
+                    adminCode
+                }
+            }
+        );
+
+        if (error || !data?.success) {
+            console.error(error || data);
+            alert(data?.error || "영상 삭제에 실패했습니다.");
+            button.disabled = false;
+            return;
+        }
+
+        await loadVideos();
+    });
+}
+
+/* 관리자 영상 목록 */
+function renderAdminVideos() {
+    const list = $("#admin-video-list");
+    if (!list) return;
+
+    const savedVideos = videos.filter(video => !video.isDefault);
+
+    if (!savedVideos.length) {
+        list.innerHTML = "<p>아직 새로 등록한 영상이 없습니다.</p>";
+        return;
+    }
+
+    list.innerHTML = savedVideos.map(video => `
+        <div style="
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+            padding:12px 0;
+            border-bottom:1px solid #e4ebf0;
+        ">
+            <div style="min-width:0;">
+                <strong>${escapeHTML(video.title)}</strong>
+                <div style="font-size:12px;color:#71869a;">
+                    ${escapeHTML(video.youtube_id)}
+                </div>
+            </div>
+
+            <button
+                type="button"
+                data-video-delete-id="${video.id}"
+                style="
+                    flex-shrink:0;
+                    padding:8px 12px;
+                    border:0;
+                    border-radius:7px;
+                    background:#f2e5e5;
+                    color:#9b3e3e;
+                    cursor:pointer;
+                ">
+                삭제
+            </button>
+        </div>
+    `).join("");
+}
+
 /* 관리자 창 */
 function setupAdminModal() {
     const modal = $("#admin-modal");
@@ -299,13 +534,13 @@ function setupAdminModal() {
         modal.classList.remove("active");
     });
 
-    modal.addEventListener("click", (event) => {
+    modal.addEventListener("click", event => {
         if (event.target.classList.contains("modal-background")) {
             modal.classList.remove("active");
         }
     });
 
-    form.addEventListener("submit", async (event) => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
 
         const codeInput = $("#admin-code");
@@ -313,7 +548,8 @@ function setupAdminModal() {
         const code = codeInput?.value.trim();
 
         if (!code) {
-            if (message) message.textContent = "관리자 코드를 입력해 주세요.";
+            if (message) message.textContent =
+                "관리자 코드를 입력해 주세요.";
             return;
         }
 
@@ -331,8 +567,10 @@ function setupAdminModal() {
 
         if (error || !data?.success) {
             console.error(error || data);
+
             if (message) {
-                message.textContent = "인증에 실패했습니다. 서버 함수 설정을 확인해 주세요.";
+                message.textContent =
+                    "인증에 실패했습니다. 서버 설정을 확인해 주세요.";
             }
             return;
         }
@@ -341,7 +579,12 @@ function setupAdminModal() {
         isAdmin = true;
 
         if (message) message.textContent = "관리자 인증 완료!";
+
         await loadPosts();
+        await loadVideos();
+
+        const panel = $("#video-admin-panel");
+        if (panel) panel.hidden = false;
 
         setTimeout(() => {
             modal.classList.remove("active");
@@ -354,7 +597,7 @@ function setupDeleteButtons() {
     const postList = $("#post-list");
     if (!postList) return;
 
-    postList.addEventListener("click", async (event) => {
+    postList.addEventListener("click", async event => {
         const button = event.target.closest("[data-delete-type]");
         if (!button) return;
 
@@ -384,7 +627,7 @@ function setupDeleteButtons() {
 
         if (error || !data?.success) {
             console.error(error || data);
-            alert("삭제에 실패했습니다. 관리자 서버 설정을 확인해 주세요.");
+            alert(data?.error || "삭제에 실패했습니다.");
             button.disabled = false;
             return;
         }
@@ -396,8 +639,8 @@ function setupDeleteButtons() {
 /* 시작 */
 async function start() {
     setupDate();
-    setupVideos();
     setupAdminModal();
+    setupVideoManager();
     setupPostForm();
     setupCommentForms();
     setupDeleteButtons();
@@ -405,6 +648,7 @@ async function start() {
     try {
         await setupAuth();
         await loadPosts();
+        await loadVideos();
     } catch (error) {
         console.error("초기화 오류:", error);
         showMessage("사이트 연결에 실패했습니다. 새로고침해 주세요.");
