@@ -24,6 +24,8 @@ let adminCode = "";
 let isAdmin = false;
 let videos = [];
 
+let midnightTimer = null;
+
 const $ = (selector) => document.querySelector(selector);
 
 function showMessage(message) {
@@ -41,7 +43,55 @@ function escapeHTML(value) {
     })[char]);
 }
 
-/* 날짜 */
+/* ========================================
+   한국 시간 및 날짜
+======================================== */
+
+function getKoreanDateParts() {
+    const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric"
+    }).formatToParts(new Date());
+
+    const result = {};
+
+    parts.forEach(part => {
+        if (part.type !== "literal") {
+            result[part.type] = Number(part.value);
+        }
+    });
+
+    return result;
+}
+
+function getKoreanDateKey() {
+    const { year, month, day } = getKoreanDateParts();
+
+    return [
+        year,
+        String(month).padStart(2, "0"),
+        String(day).padStart(2, "0")
+    ].join("-");
+}
+
+function getKoreanDayNumber() {
+    const { year, month, day } = getKoreanDateParts();
+
+    // 2020년 1월 1일부터 경과한 날짜
+    const currentDay = Math.floor(
+        Date.UTC(year, month - 1, day) / 86400000
+    );
+
+    const startDay = Math.floor(
+        Date.UTC(2020, 0, 1) / 86400000
+    );
+
+    return currentDay - startDay;
+}
+
+/* 날짜 표시 */
 function setupDate() {
     const dateElement = $("#today-date");
     if (!dateElement) return;
@@ -55,7 +105,163 @@ function setupDate() {
     }).format(new Date());
 }
 
-/* 영상 불러오기 */
+/* ========================================
+   추천영상 중복 방지 랜덤 시스템
+======================================== */
+
+// 문자열을 숫자 시드로 변환
+function createSeed(text) {
+    let hash = 2166136261;
+
+    for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+
+    return hash >>> 0;
+}
+
+// 시드 기반 난수 생성기
+function createRandom(seed) {
+    let state = seed;
+
+    return function () {
+        state += 0x6D2B79F5;
+
+        let value = state;
+
+        value = Math.imul(
+            value ^ (value >>> 15),
+            value | 1
+        );
+
+        value ^= value + Math.imul(
+            value ^ (value >>> 7),
+            value | 61
+        );
+
+        return (
+            ((value ^ (value >>> 14)) >>> 0) / 4294967296
+        );
+    };
+}
+
+// Fisher-Yates 셔플
+function shuffleVideos(sourceVideos, seed) {
+    const result = [...sourceVideos];
+    const random = createRandom(seed);
+
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+
+        [result[i], result[j]] = [
+            result[j],
+            result[i]
+        ];
+    }
+
+    return result;
+}
+
+// 특정 회차의 랜덤 순서 생성
+function getVideoCycle(cycleNumber, videoList) {
+    const videoIds = videoList
+        .map(video => video.youtube_id)
+        .join("|");
+
+    const seed = createSeed(
+        `${cycleNumber}|${videoIds}`
+    );
+
+    return shuffleVideos(videoList, seed);
+}
+
+// 오늘 추천할 영상 결정
+function getFeaturedVideo() {
+    if (!videos.length) return null;
+
+    if (videos.length === 1) {
+        return videos[0];
+    }
+
+    const dayNumber = getKoreanDayNumber();
+    const videoCount = videos.length;
+
+    // 현재 몇 번째 사이클인지 계산
+    const cycleNumber = Math.floor(
+        dayNumber / videoCount
+    );
+
+    // 현재 사이클에서 몇 번째 영상인지 계산
+    const position = dayNumber % videoCount;
+
+    // 현재 사이클의 랜덤 순서
+    const currentCycle = getVideoCycle(
+        cycleNumber,
+        videos
+    );
+
+    // 이전 사이클의 마지막 영상 확인
+    if (cycleNumber > 0) {
+        const previousCycle = getVideoCycle(
+            cycleNumber - 1,
+            videos
+        );
+
+        const previousLastVideo =
+            previousCycle[previousCycle.length - 1];
+
+        // 사이클이 바뀌는 날에도 연속 중복 방지
+        if (
+            currentCycle[0].youtube_id ===
+            previousLastVideo.youtube_id
+        ) {
+            [
+                currentCycle[0],
+                currentCycle[1]
+            ] = [
+                currentCycle[1],
+                currentCycle[0]
+            ];
+        }
+    }
+
+    return currentCycle[position];
+}
+
+/* ========================================
+   자정 자동 갱신
+======================================== */
+
+function scheduleNextKoreanMidnight() {
+    if (midnightTimer) {
+        clearTimeout(midnightTimer);
+    }
+
+    const { year, month, day } = getKoreanDateParts();
+
+    // 한국 시간은 UTC+9
+    const nextMidnight = Date.UTC(
+        year,
+        month - 1,
+        day + 1
+    ) - (9 * 60 * 60 * 1000);
+
+    const delay = Math.max(
+        1000,
+        nextMidnight - Date.now() + 100
+    );
+
+    midnightTimer = setTimeout(() => {
+        setupDate();
+        renderVideos();
+    }, delay);
+}
+
+/* ========================================
+   영상 불러오기
+======================================== */
+
 async function loadVideos() {
     const { data, error } = await supabase
         .from("site_videos")
@@ -64,14 +270,16 @@ async function loadVideos() {
 
     if (error) {
         console.error("영상 불러오기 오류:", error);
+
         videos = DEFAULT_VIDEOS.map(video => ({
             ...video,
             isDefault: true
         }));
+
     } else {
         const savedVideos = data || [];
 
-        // 기존 9개 영상과 새로 등록한 영상을 함께 표시
+        // 기존 9개 영상과 새로 등록한 영상 함께 표시
         const savedIds = new Set(
             savedVideos.map(video => video.youtube_id)
         );
@@ -96,25 +304,30 @@ async function loadVideos() {
     renderAdminVideos();
 }
 
-/* 추천 영상 및 영상 목록 */
+/* ========================================
+   추천 영상 및 영상 목록
+======================================== */
+
 function renderVideos() {
     const grid = $("#video-grid");
     const featured = $("#featured-video");
 
     if (!videos.length) {
-        if (grid) grid.innerHTML = "<p>등록된 영상이 없습니다.</p>";
-        if (featured) featured.innerHTML = "";
+        if (grid) {
+            grid.innerHTML = "<p>등록된 영상이 없습니다.</p>";
+        }
+
+        if (featured) {
+            featured.innerHTML = "";
+        }
+
+        scheduleNextKoreanMidnight();
         return;
     }
 
-    const today = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Seoul"
-    }).format(new Date());
+    const featuredVideo = getFeaturedVideo();
 
-    const dayNumber = Number(today.replaceAll("-", ""));
-    const featuredVideo = videos[dayNumber % videos.length];
-
-    if (featured) {
+    if (featured && featuredVideo) {
         featured.innerHTML = `
             <iframe
                 src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(featuredVideo.youtube_id)}"
@@ -136,15 +349,22 @@ function renderVideos() {
                         alt="${escapeHTML(video.title)}"
                         loading="lazy">
                 </a>
+
                 <div class="video-info">
                     <h3>${escapeHTML(video.title)}</h3>
                 </div>
             </article>
         `).join("");
     }
+
+    // 다음 한국 시간 자정에 자동 갱신
+    scheduleNextKoreanMidnight();
 }
 
-/* 익명 로그인 */
+/* ========================================
+   익명 로그인
+======================================== */
+
 async function setupAuth() {
     const { data: sessionData, error: sessionError } =
         await supabase.auth.getSession();
@@ -156,14 +376,18 @@ async function setupAuth() {
         return;
     }
 
-    const { data, error } = await supabase.auth.signInAnonymously();
+    const { data, error } =
+        await supabase.auth.signInAnonymously();
 
     if (error) throw error;
 
     currentUser = data.user;
 }
 
-/* 게시글과 댓글 불러오기 */
+/* ========================================
+   게시글과 댓글 불러오기
+======================================== */
+
 async function loadPosts() {
     const postList = $("#post-list");
     if (!postList) return;
@@ -186,10 +410,11 @@ async function loadPosts() {
         return;
     }
 
-    const { data: comments, error: commentError } = await supabase
-        .from("community_comments")
-        .select("*")
-        .order("created_at", { ascending: true });
+    const { data: comments, error: commentError } =
+        await supabase
+            .from("community_comments")
+            .select("*")
+            .order("created_at", { ascending: true });
 
     if (commentError) console.error(commentError);
 
@@ -220,6 +445,7 @@ async function loadPosts() {
                         <div class="comment-item">
                             <strong>${escapeHTML(comment.nickname)}</strong>
                             <span>${escapeHTML(comment.content)}</span>
+
                             ${isAdmin ? `
                                 <button class="delete-button"
                                     data-delete-type="comment"
@@ -234,8 +460,10 @@ async function loadPosts() {
                 <form class="comment-form" data-post-id="${post.id}">
                     <input name="nickname" maxlength="20"
                         placeholder="닉네임" required>
+
                     <input name="content" maxlength="300"
                         placeholder="댓글을 입력하세요" required>
+
                     <button type="submit">댓글 작성</button>
                 </form>
             </article>
@@ -243,7 +471,10 @@ async function loadPosts() {
     }).join("");
 }
 
-/* 게시글 작성 */
+/* ========================================
+   게시글 작성
+======================================== */
+
 function setupPostForm() {
     const form = $("#post-form");
     if (!form) return;
@@ -280,11 +511,15 @@ function setupPostForm() {
 
         form.reset();
         showMessage("게시글이 등록되었습니다.");
+
         await loadPosts();
     });
 }
 
-/* 댓글 작성 */
+/* ========================================
+   댓글 작성
+======================================== */
+
 function setupCommentForms() {
     const postList = $("#post-list");
     if (!postList) return;
@@ -301,8 +536,15 @@ function setupCommentForms() {
         }
 
         const formData = new FormData(form);
-        const nickname = String(formData.get("nickname") || "").trim();
-        const content = String(formData.get("content") || "").trim();
+
+        const nickname = String(
+            formData.get("nickname") || ""
+        ).trim();
+
+        const content = String(
+            formData.get("content") || ""
+        ).trim();
+
         const postId = Number(form.dataset.postId);
 
         if (!nickname || !content) return;
@@ -326,7 +568,10 @@ function setupCommentForms() {
     });
 }
 
-/* 관리자 영상 관리 화면 */
+/* ========================================
+   관리자 영상 관리 화면
+======================================== */
+
 function setupVideoManager() {
     const adminButton = $("#admin-open");
     if (!adminButton) return;
@@ -350,6 +595,7 @@ function setupVideoManager() {
 
             <form id="video-add-form"
                 style="display:flex;gap:8px;flex-wrap:wrap;">
+
                 <input
                     id="video-url"
                     type="url"
@@ -362,6 +608,7 @@ function setupVideoManager() {
                         border:1px solid #ccd9e3;
                         border-radius:8px;
                     ">
+
                 <button type="submit"
                     style="
                         padding:12px 18px;
@@ -420,8 +667,10 @@ function setupVideoManager() {
 
         if (error || !data?.success) {
             console.error(error || data);
+
             message.textContent =
                 data?.error || "영상 등록에 실패했습니다.";
+
             return;
         }
 
@@ -432,7 +681,10 @@ function setupVideoManager() {
     });
 
     panel.addEventListener("click", async event => {
-        const button = event.target.closest("[data-video-delete-id]");
+        const button = event.target.closest(
+            "[data-video-delete-id]"
+        );
+
         if (!button) return;
 
         if (!isAdmin || !adminCode) {
@@ -459,7 +711,9 @@ function setupVideoManager() {
 
         if (error || !data?.success) {
             console.error(error || data);
+
             alert(data?.error || "영상 삭제에 실패했습니다.");
+
             button.disabled = false;
             return;
         }
@@ -468,12 +722,17 @@ function setupVideoManager() {
     });
 }
 
-/* 관리자 영상 목록 */
+/* ========================================
+   관리자 영상 목록
+======================================== */
+
 function renderAdminVideos() {
     const list = $("#admin-video-list");
     if (!list) return;
 
-    const savedVideos = videos.filter(video => !video.isDefault);
+    const savedVideos = videos.filter(
+        video => !video.isDefault
+    );
 
     if (!savedVideos.length) {
         list.innerHTML = "<p>아직 새로 등록한 영상이 없습니다.</p>";
@@ -491,6 +750,7 @@ function renderAdminVideos() {
         ">
             <div style="min-width:0;">
                 <strong>${escapeHTML(video.title)}</strong>
+
                 <div style="font-size:12px;color:#71869a;">
                     ${escapeHTML(video.youtube_id)}
                 </div>
@@ -514,7 +774,10 @@ function renderAdminVideos() {
     `).join("");
 }
 
-/* 관리자 창 */
+/* ========================================
+   관리자 창
+======================================== */
+
 function setupAdminModal() {
     const modal = $("#admin-modal");
     const openButton = $("#admin-open");
@@ -545,15 +808,19 @@ function setupAdminModal() {
 
         const codeInput = $("#admin-code");
         const message = $("#admin-message");
+
         const code = codeInput?.value.trim();
 
         if (!code) {
-            if (message) message.textContent =
-                "관리자 코드를 입력해 주세요.";
+            if (message) {
+                message.textContent = "관리자 코드를 입력해 주세요.";
+            }
             return;
         }
 
-        if (message) message.textContent = "관리자 인증 중...";
+        if (message) {
+            message.textContent = "관리자 인증 중...";
+        }
 
         const { data, error } = await supabase.functions.invoke(
             "admin-moderation",
@@ -572,19 +839,25 @@ function setupAdminModal() {
                 message.textContent =
                     "인증에 실패했습니다. 서버 설정을 확인해 주세요.";
             }
+
             return;
         }
 
         adminCode = code;
         isAdmin = true;
 
-        if (message) message.textContent = "관리자 인증 완료!";
+        if (message) {
+            message.textContent = "관리자 인증 완료!";
+        }
 
         await loadPosts();
         await loadVideos();
 
         const panel = $("#video-admin-panel");
-        if (panel) panel.hidden = false;
+
+        if (panel) {
+            panel.hidden = false;
+        }
 
         setTimeout(() => {
             modal.classList.remove("active");
@@ -592,13 +865,19 @@ function setupAdminModal() {
     });
 }
 
-/* 게시글 및 댓글 삭제 */
+/* ========================================
+   게시글 및 댓글 삭제
+======================================== */
+
 function setupDeleteButtons() {
     const postList = $("#post-list");
     if (!postList) return;
 
     postList.addEventListener("click", async event => {
-        const button = event.target.closest("[data-delete-type]");
+        const button = event.target.closest(
+            "[data-delete-type]"
+        );
+
         if (!button) return;
 
         if (!isAdmin || !adminCode) {
@@ -627,7 +906,9 @@ function setupDeleteButtons() {
 
         if (error || !data?.success) {
             console.error(error || data);
+
             alert(data?.error || "삭제에 실패했습니다.");
+
             button.disabled = false;
             return;
         }
@@ -636,7 +917,10 @@ function setupDeleteButtons() {
     });
 }
 
-/* 시작 */
+/* ========================================
+   시작
+======================================== */
+
 async function start() {
     setupDate();
     setupAdminModal();
@@ -649,9 +933,13 @@ async function start() {
         await setupAuth();
         await loadPosts();
         await loadVideos();
+
     } catch (error) {
         console.error("초기화 오류:", error);
-        showMessage("사이트 연결에 실패했습니다. 새로고침해 주세요.");
+
+        showMessage(
+            "사이트 연결에 실패했습니다. 새로고침해 주세요."
+        );
     }
 }
 
